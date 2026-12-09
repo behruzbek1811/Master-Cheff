@@ -1,0 +1,6 @@
+{
+  "name": "Master Cheff",
+  "description": "Master Cheff — mualliflik taomlari, fine dining menyusi, onlayn buyurtma va stol band qilish platformasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
