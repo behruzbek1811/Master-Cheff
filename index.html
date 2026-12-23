@@ -1,29 +1,262 @@
-<!doctype html>
-<html lang="uz" class="scroll-smooth">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Master Cheff — Mualliflik Taomlari va Bistro</title>
-    <meta
-      name="description"
-      content="Master Cheff — mualliflik taomlari, fine dining menyusi, onlayn buyurtma va stol band qilish platformasi."
-    />
-    <meta property="og:title" content="Master Cheff — Mualliflik Taomlari va Bistro" />
-    <meta
-      property="og:description"
-      content="Master Cheff — mualliflik taomlari, fine dining menyusi, onlayn buyurtma va stol band qilish platformasi."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#FAF7F2] text-[#1C1917] antialiased selection:bg-[#7A2426] selection:text-[#FAF7F2]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Osmon Sarguzashti</title>
+<meta name="claude:search" content="3D platformer game in Uzbek called Osmon Sarguzashti. The player runs and double jumps across floating low-poly islands, collects coins and reaches a flag, under a blue sky with hot air balloons and snowy mountains. Works with keyboard or touch.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a7fc4;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;font-weight:800;font-size:20px;text-shadow:0 2px 4px #0008}
+#screen{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;box-sizing:border-box;background:#0b2a4a22;z-index:5}
+#card{background:#fff;color:#3a241b;border-radius:18px;padding:14px 24px;max-width:320px;text-align:center;box-shadow:0 12px 40px #0006}
+#card h1{margin:0 0 10px;font-size:28px}
+#card p{margin:8px 0;line-height:1.5}
+#go{margin-top:12px;border:0;border-radius:12px;background:#d9641e;color:#fff;font:800 18px system-ui;padding:12px 32px;cursor:pointer}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+#stick,#jump{position:absolute;bottom:28px;width:110px;height:110px;border-radius:50%;background:#fff3;border:2px solid #fff9;pointer-events:auto}
+#stick{left:24px}
+#jump{right:24px;display:flex;align-items:center;justify-content:center;font-weight:800}
+#knob{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#fffc}
+</style>
+<div id="hud"><span id="coins">🪙 0</span><span id="time">⏱ 0</span><span id="lives">❤️❤️❤️</span></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><div id="jump">SAKRA</div></div>
+<div id="screen"><div id="card">
+<h1 id="title">Osmon Sarguzashti</h1>
+<p id="text">Orolchalardan sakrab, tangalarni yig'ing va bayroqqa yetib boring.</p>
+<p id="help"><b>WASD / strelkalar</b> — yurish<br><b>Probel</b> — sakrash (2 marta)<br><b>Sichqoncha bilan surish</b> yoki <b>Q / E</b> — kamera</p>
+<button id="go">Boshlash</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x9fd8e0,60,230);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,600);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+// sky
+const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 c=mix(vec3(.62,.86,.88),vec3(.19,.62,.80),smoothstep(0.,.18,h));c=mix(c,vec3(.04,.20,.48),smoothstep(.18,.75,h));gl_FragColor=vec4(c,1.);}'}));
+scene.add(sky);
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x8a7a50,.75));
+const sun=new THREE.DirectionalLight(0xfff0d8,.8);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:80});
+scene.add(sun,sun.target);
+
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const flat=c=>new THREE.MeshPhongMaterial({color:c,flatShading:true,shininess:0});
+function mesh(geo,m,x=0,y=0,z=0,parent=scene){const o=new THREE.Mesh(geo,typeof m==='number'?mat(m):m);o.position.set(x,y,z);parent.add(o);return o}
+const box=(w,h,d,c,x,y,z,p)=>{const o=mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);o.castShadow=o.receiveShadow=true;return o};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+// clouds
+const cv=document.createElement('canvas');cv.width=256;cv.height=128;
+const cx=cv.getContext('2d');
+for(let i=0;i<70;i++){const x=rnd(50,206),y=rnd(50,85),r=rnd(10,32);const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,240,232,.85)');g.addColorStop(1,'rgba(255,225,215,0)');cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2)}
+const cloudMat=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),fog:false,depthWrite:false});
+for(let i=0;i<60;i++){const s=new THREE.Sprite(cloudMat),a=rnd(0,6.28),r=rnd(200,300);s.position.set(Math.cos(a)*r,rnd(30,150),Math.sin(a)*r-60);const k=rnd(40,100);s.scale.set(k,k*.5,1);scene.add(s)}
+
+// ground, mountains, trees
+mesh(new THREE.PlaneGeometry(900,900),0x8fc63d,0,-30,-60).rotation.x=-Math.PI/2;
+const treeGeo=new THREE.IcosahedronGeometry(1,0),treeMat=flat(0x9bd12f);
+function mountain(x,z,r,h){
+ const g=new THREE.ConeGeometry(r,h,11,6).toNonIndexed(),p=g.attributes.position,col=[];
+ for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i);
+  if(Y<h/2-.1&&Y>-h/2+.1){const n=Math.sin(Math.round(X*7)*12.9+Math.round(Z*7)*78.2+Math.round(Y*7))*.14+1;p.setX(i,X*n);p.setZ(i,Z*n)}}
+ const c=new THREE.Color();
+ for(let i=0;i<p.count;i+=3){const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;c.set(y>h*.18?0xf4f1f0:y>-h*.2?0xa8958c:0x93857a);for(let j=0;j<3;j++)col.push(c.r,c.g,c.b)}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+ mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0}),x,-30+h/2,z);
+ for(let i=0;i<28;i++){const t=rnd(.03,.55),a=rnd(0,6.28),rr=r*(1-t)*1.03;mesh(treeGeo,treeMat,x+Math.cos(a)*rr,-30+h*t,z+Math.sin(a)*rr).scale.set(1,1.5,1)}
+}
+[[55,-70,35,55],[80,-120,45,68],[-65,-100,38,48],[-90,-40,40,55],[25,-190,55,70],[-45,-200,50,60],[85,10,40,45],[-70,45,35,40]].forEach(m=>mountain(...m));
+for(let i=0;i<250;i++)mesh(treeGeo,treeMat,rnd(-100,100),-29,rnd(-200,60)).scale.setScalar(rnd(.8,2));
+
+// balloons
+const balloons=[];
+function balloon(x,y,z,c1,c2){
+ const g=new THREE.Group();
+ for(let i=0;i<12;i++){const s=mesh(new THREE.SphereGeometry(3,3,10,i*Math.PI/6,Math.PI/6),i%2?c1:c2,0,0,0,g);s.scale.y=1.15}
+ mesh(new THREE.CylinderGeometry(1.7,.5,1.8,12,1,true),c1,0,-3.6,0,g);
+ mesh(new THREE.BoxGeometry(1.1,.9,1.1),0x7a4a28,0,-5.3,0,g);
+ g.position.set(x,y,z);scene.add(g);balloons.push(g);
+}
+balloon(-16,7,-55,0xe8334a,0xf6d21e);balloon(-24,3,-75,0x8b3fd1,0x7ed321);balloon(20,5,-48,0xe0245e,0xffffff);balloon(34,22,-90,0x2b6f7a,0xf0ead8);balloon(-30,16,10,0x2f7de1,0xffd23f);
+
+// level
+const solids=[];
+function solid(obj,w,h,d,move){const s={o:obj,w,h,d,move,base:obj.position.clone(),delta:new THREE.Vector3()};solids.push(s);return s}
+function island(x,top,z,w,d,move,rock=0xb5735a){
+ const g=new THREE.Group();g.position.set(x,top-1,z);scene.add(g);
+ box(w,1.7,d,rock,0,-.1,0,g);
+ box(w*.7,1.2,d*.7,0x8d5a48,0,-1.5,0,g);
+ box(w+.1,.22,d+.1,0xb9c92c,0,.86,0,g);
+ // overlapping grass slabs
+ for(let i=0;i<4;i++){const s=box(w*.55,.14,d*.55,i%2?0xd5dc35:0xc8d430,(i%2?1:-1)*w*.24,.93+i*.012,(i<2?1:-1)*d*.24,g);s.rotation.y=rnd(-.12,.12)}
+ return solid(g,w,2,d,move);
+}
+function crate(x,bottom,z,s=1.4){
+ const g=new THREE.Group();g.position.set(x,bottom+s/2,z);scene.add(g);
+ box(s*.86,s*.86,s*.86,0x7c3324,0,0,0,g);
+ const t=s*.16,e=s/2-t/2;
+ for(const a of[-e,e])for(const b of[-e,e]){box(s,t,t,0xbd7656,0,a,b,g);box(t,s,t,0xbd7656,a,0,b,g);box(t,t,s,0xbd7656,a,b,0,g)}
+ solid(g,s,s,s);
+}
+island(0,0,0,6,6);
+island(0,0,-7,4,4);
+island(1,.8,-13,3.5,3.5);
+crate(2,.8,-14);
+island(-2.5,1.6,-18,3.5,3.5);
+island(-2.5,1.6,-24,2.6,2.6,t=>[Math.sin(t*1.1)*3,0,0],0xbcd3d0);
+island(-1,2,-30,4,4);
+crate(-.2,2,-31);
+island(1,2.6,-37,2.6,2.6,t=>[0,Math.sin(t*1.3)*1.2,0],0xbcd3d0);
+island(5,3,-42,3.5,3.5);
+island(10,3.4,-44,2.6,2.6,t=>[0,0,Math.sin(t)*3],0xbcd3d0);
+island(15,3.8,-48,3.5,3.5);
+crate(15,5.6,-53);crate(13,6.4,-57);
+island(9,6.2,-60,3,3);
+island(3,6.2,-62,2.6,2.6,t=>[Math.sin(t*1.4)*1.6,0,0],0xbcd3d0);
+island(-4,6.6,-64,7,7);
+
+// autumn tree on the start island
+box(.5,3,.5,0x6b3f2a,2.5,1.5,-1.9);solid(scene.children[scene.children.length-1],.5,3,.5);
+mesh(new THREE.IcosahedronGeometry(1.6,0),flat(0xe2661a),2.5,3.8,-1.9).castShadow=true;
+
+// goal flag
+const goal=new THREE.Vector3(-5,6.6,-65);
+box(.15,3.4,.15,0xffffff,goal.x,goal.y+1.7,goal.z);
+const flag=box(1.4,.8,.08,0xe8334a,goal.x+.75,goal.y+2.9,goal.z);
+
+// coins
+const coinGeo=new THREE.CylinderGeometry(.34,.34,.1,10);coinGeo.rotateX(Math.PI/2);
+const coins=[[0,1,-3],[0,1,-7],[1,1.8,-12],[2,3.2,-14],[-2.5,2.6,-18],[-2.5,2.6,-24],[-1.5,3,-29],[1,4.4,-37],[5,4,-42],[10,4.4,-44],[15,4.8,-48],[15,7.9,-53],[13,8.7,-57],[9,7.2,-60],[3,7.2,-62],[-3,7.6,-63]]
+ .map(p=>{const c=mesh(coinGeo,new THREE.MeshPhongMaterial({color:0xffcc22,emissive:0x664400,flatShading:true}),...p);c.castShadow=true;return c});
+
+// hero
+const hero=new THREE.Group(),body=new THREE.Group();hero.add(body);scene.add(hero);
+const skin=0xf1cbb8,shirt=0xa9694a,pants=0x74412f,boot=0x4a2416;
+function limb(x,y,parts){const g=new THREE.Group();g.position.set(x,y,0);body.add(g);parts.forEach(p=>box(p[0],p[1],p[2],p[3],0,p[4],p[5]||0,g));return g}
+const legs=[-.14,.14].map(x=>limb(x,.6,[[.18,.36,.2,pants,-.18],[.21,.26,.23,boot,-.47],[.21,.1,.12,boot,-.55,.15]]));
+const arms=[-.36,.36].map(x=>limb(x,1.12,[[.18,.24,.2,0xf5f1ea,-.11],[.12,.28,.14,skin,-.36],[.15,.14,.16,skin,-.55]]));
+box(.5,.58,.3,shirt,0,.88,0,body);box(.52,.09,.32,0x3b2a26,0,.62,0,body);
+box(.16,.14,.16,skin,0,1.22,0,body);
+box(.74,.58,.6,skin,0,1.63,0,body);
+box(.54,.16,.52,skin,0,1.28,.03,body);
+for(const x of[-.19,.19]){box(.15,.15,.02,0xffffff,x,1.6,.305,body);box(.08,.12,.02,0x3a1f18,x*.93,1.59,.32,body);box(.19,.04,.02,0x8a5a48,x,1.72,.31,body)}
+box(.82,.24,.68,0x7a2e22,0,2.01,-.02,body);box(.62,.12,.52,0x8c3a2a,0,2.17,-.05,body);
+box(.7,.07,.34,0x6e5550,0,1.92,.45,body);
+
+// state
+const pos=new THREE.Vector3(),vel=new THREE.Vector3(),spawn=new THREE.Vector3(),keys={},stick={x:0,y:0};
+let playing=false,over=true,lives=3,got=0,time=0,T=0,onGround=null,jumps=0,coyote=0,buffer=0,yaw=0,face=Math.PI,walk=0;
+const R=.32,H=1.9;
+function hud(){$('coins').textContent='🪙 '+got+'/'+coins.length;$('lives').textContent='❤️'.repeat(lives);$('time').textContent='⏱ '+Math.floor(time)}
+function respawn(){pos.copy(spawn);vel.set(0,0,0);onGround=null;yaw=0;face=Math.PI}
+function reset(){lives=3;got=0;time=0;spawn.set(0,.1,1);coins.forEach(c=>c.visible=true);respawn();hud()}
+function show(title,text,btn){playing=false;$('title').textContent=title;$('text').textContent=text;$('go').textContent=btn;$('screen').style.display='flex'}
+$('go').onclick=()=>{if(over){reset();over=false}playing=true;$('screen').style.display='none';$('go').blur()};
+
+// input
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.code==='Space'&&!e.repeat)buffer=.12;if(e.code==='Escape'&&playing)show('Pauza','Tayyor bo\'lsangiz davom eting.','Davom etish');keys[e.code]=1});
+addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+let drag=null;
+const el=renderer.domElement;
+el.onpointerdown=e=>{drag={id:e.pointerId,x:e.clientX};el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(drag&&drag.id===e.pointerId){yaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}};
+el.onpointerup=el.onpointercancel=()=>drag=null;
+if(matchMedia('(pointer:coarse)').matches){$('touch').style.display='block';$('help').innerHTML='Chap doira — yurish, <b>SAKRA</b> — sakrash (2 marta). Ekranni surib kamerani aylantiring.'}
+const st=$('stick');
+function moveStick(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-55)/40,y=(e.clientY-r.top-55)/40;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*33}px,${y*33}px)`}
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);moveStick(e)};
+st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))moveStick(e)};
+st.onpointerup=st.onpointercancel=()=>{stick.x=stick.y=0;$('knob').style.transform=''};
+$('jump').onpointerdown=()=>buffer=.12;
+
+// physics
+const hit=s=>{const p=s.o.position;return Math.abs(pos.x-p.x)<s.w/2+R&&Math.abs(pos.z-p.z)<s.d/2+R&&pos.y<p.y+s.h/2-.001&&pos.y+H>p.y-s.h/2};
+function moveAxis(a,amt){
+ pos[a]+=amt;
+ for(const s of solids){if(!hit(s))continue;const p=s.o.position;
+  if(a==='y'){if(amt<=0){pos.y=p.y+s.h/2;onGround=s}else pos.y=p.y-s.h/2-H;vel.y=0}
+  else{const half=(a==='x'?s.w:s.d)/2+R;pos[a]=p[a]+(pos[a]<p[a]?-half:half)}}
+}
+function step(dt){
+ T+=dt;
+ for(const s of solids)if(s.move){const m=s.move(T),p=s.o.position,nx=s.base.x+m[0],ny=s.base.y+m[1],nz=s.base.z+m[2];s.delta.set(nx-p.x,ny-p.y,nz-p.z);p.set(nx,ny,nz)}
+ if(onGround)pos.add(onGround.delta);
+ time+=dt;
+ let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;
+ let iz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y;
+ const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
+ yaw+=((keys.KeyQ?1:0)-(keys.KeyE?1:0))*2*dt;
+ const vx=(ix*Math.cos(yaw)+iz*Math.sin(yaw))*6,vz=(-ix*Math.sin(yaw)+iz*Math.cos(yaw))*6;
+ const k=1-Math.exp(-(onGround?18:9)*dt);vel.x+=(vx-vel.x)*k;vel.z+=(vz-vel.z)*k;
+ coyote=onGround?.12:coyote-dt;buffer-=dt;
+ if(onGround)jumps=0;
+ if(buffer>0){
+  if(coyote>0){vel.y=9.5;jumps=1;coyote=0;buffer=0}
+  else if(jumps<2){vel.y=8.5;jumps=2;buffer=0}
+ }
+ vel.y=Math.max(vel.y-24*dt,-25);
+ onGround=null;
+ moveAxis('x',vel.x*dt);moveAxis('z',vel.z*dt);moveAxis('y',vel.y*dt);
+ // checkpoints: large still islands
+ if(onGround&&!onGround.move&&onGround.w>=3.5){const p=onGround.o.position;spawn.set(p.x,p.y+onGround.h/2+.1,p.z+(p.z===0?1:0))}
+ if(l>.1){const target=Math.atan2(vx,vz);face+=Math.atan2(Math.sin(target-face),Math.cos(target-face))*Math.min(1,14*dt)}
+ for(const c of coins)if(c.visible&&Math.hypot(c.position.x-pos.x,c.position.y-pos.y-1,c.position.z-pos.z)<1){c.visible=false;got++}
+ if(pos.y<-9){lives--;if(lives<=0){over=true;show('O\'yin tugadi','Siz '+got+' ta tanga yig\'dingiz.','Qayta boshlash')}else respawn()}
+ if(Math.hypot(pos.x-goal.x,pos.z-goal.z)<1.2&&Math.abs(pos.y-goal.y)<1.5){over=true;show('G\'alaba! 🎉',`Tangalar: ${got}/${coins.length}. Vaqt: ${Math.floor(time)} soniya.`,'Yana o\'ynash')}
+ hud();
+}
+function animate(dt){
+ const speed=Math.hypot(vel.x,vel.z);walk+=speed*dt*2;
+ const air=!onGround&&playing,a=air?.8:Math.sin(walk)*Math.min(1,speed/4)*.8;
+ legs[0].rotation.x=a;legs[1].rotation.x=-a;
+ arms[0].rotation.x=air?-2.2:-a;arms[1].rotation.x=air?-2.2:a;
+ body.position.y=air?0:Math.abs(Math.cos(walk))*.05*Math.min(1,speed/4);
+ hero.position.copy(pos);hero.rotation.y=playing||!over?face:0;
+}
+const look=new THREE.Vector3(),want=new THREE.Vector3();
+function cam(dt){
+ const d=camera.aspect<1?10:7.5;
+ if(over&&!playing&&time===0)want.set(pos.x+1,pos.y+1.9,pos.z+5.5);
+ else want.set(pos.x+Math.sin(yaw)*d,Math.max(pos.y,-4)+3.6,pos.z+Math.cos(yaw)*d);
+ camera.position.lerp(want,1-Math.exp(-8*dt));
+ look.set(pos.x,Math.max(pos.y,-6)+1.3,pos.z);if(over&&!playing&&time===0)look.y-=1.2;camera.lookAt(look);
+ sky.position.copy(camera.position);
+ sun.position.set(pos.x+10,pos.y+20,pos.z+12);sun.target.position.copy(pos);
+}
+reset();face=0;camera.position.set(1.2,2.3,6.5);
+let last=performance.now(),acc=0;
+function loop(now){
+ const dt=Math.min((now-last)/1000,.05);last=now;
+ if(playing){acc+=dt;while(acc>=1/120&&playing){step(1/120);acc-=1/120}}else buffer=0;
+ animate(dt);cam(dt);
+ coins.forEach(c=>c.rotation.y+=dt*3);
+ balloons.forEach((b,i)=>b.position.y+=Math.sin(now/1500+i*2)*dt*.3);
+ flag.rotation.y=Math.sin(now/300)*.25;
+ renderer.render(scene,camera);
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
 </html>
