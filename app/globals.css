@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@theme {
+  --color-bg: #080d12; --color-bg2: #101820; --color-card: #141f28; --color-line: #22313d;
+  --color-green: #00d395; --color-green2: #00a878; --color-ink: #f4f7fa; --color-muted: #8996a3; --color-danger: #ff5c64;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Inter, Roboto, sans-serif;
+}
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans);
+  background-image: radial-gradient(900px 400px at 80% -10%, rgba(0,211,149,.07), transparent); background-attachment: fixed; }
+@utility card { @apply rounded-2xl border border-line bg-card p-4 md:p-5 transition-colors; }
+@utility card-hover { @apply hover:border-green2/60 hover:shadow-[0_0_24px_-8px_rgba(0,211,149,.45)]; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition cursor-pointer active:scale-[.98] disabled:opacity-40 disabled:cursor-not-allowed; }
+@utility btn-primary { @apply btn bg-green text-bg hover:shadow-[0_0_20px_-4px_#00d395]; }
+@utility btn-danger { @apply btn bg-danger text-bg hover:shadow-[0_0_20px_-4px_#ff5c64]; }
+@utility btn-ghost { @apply btn border border-line bg-bg2 text-ink hover:border-green2; }
+@utility btn-on { @apply btn border border-green bg-green/10 text-green; }
+@utility input { @apply w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm font-mono outline-none focus:border-green; }
+@utility label { @apply text-[11px] uppercase tracking-wider text-muted; }
+@utility num { @apply font-mono tabular-nums; }
+.fade { animation: fade .35s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
